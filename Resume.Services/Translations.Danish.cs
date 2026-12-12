@@ -104,8 +104,13 @@ public static partial class Translations
             [EmploymentKey.EMPLOYER_MIITECH.ToKey()] = "MiiTech",
             [EmploymentKey.JOB_TITLE_MIITECH.ToKey()] = "Softwareudvikler",
             [EmploymentKey.WORK_DESCRIPTION_MIITECH.ToKey()] = Paragraphs(
-                "Virksomhedspraktik med fokus på softwareudvikling og vedligeholdelse af eksisterende løsninger. " +
-                "Arbejdsopgaverne forventes blandt andet at involvere PHP, Python og WordPress."),
+                "Efter at have fremvist mit tidligere udviklede desktopprogram til registrering af mobilreparationer for virksomhedens leder, som fandt programmet interessant, påbegyndte jeg en videreudvikling af løsningen med henblik på at gøre den tilgængelig via en browser. " +
+                "Arbejdet omfattede en omlægning af programmets arkitektur med adskillelse af frontend og backend, hvor Uno Platform blev anvendt til frontend og C#/.NET 10 med REST API'er og Entity Framework Core til backend.",
+                "",
+                "Under omlægningen havde jeg fokus på kodekvalitet, genanvendelighed, automatiseret test og effektiv datahåndtering, herunder caching og synkronisering af data mellem frontend og backend.",
+                "",
+                "Derudover omstrukturerede jeg en eksisterende hjemmeside baseret på HTML, CSS og JavaScript for at gøre den lettere at vedligeholde. " +
+                "Jeg introducerede samtidig versionsstyring af hjemmesidens kildekode via Git og GitHub."),
         };
 
         private static Dictionary<string, string> GeneralInformation { get; } = new()

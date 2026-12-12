@@ -103,8 +103,13 @@ public static partial class Translations
             [EmploymentKey.EMPLOYER_MIITECH.ToKey()] = "MiiTech",
             [EmploymentKey.JOB_TITLE_MIITECH.ToKey()] = "Software Developer",
             [EmploymentKey.WORK_DESCRIPTION_MIITECH.ToKey()] = Paragraphs(
-                "Internship focused on software development and maintenance of existing solutions. " +
-                "The responsibilities are expected to involve technologies such as PHP, Python, and WordPress."),
+                "After demonstrating my previously developed desktop application for managing mobile phone repairs to the company's manager, who expressed interest in the application, I began further developing the solution with the aim of making it accessible through a web browser. " +
+                "The work involved restructuring the application's architecture by separating the frontend and backend, using Uno Platform for the frontend and C#/.NET 10 with REST APIs and Entity Framework Core for the backend.",
+                "",
+                "During the migration, I focused on code quality, reusability, automated testing, and efficient data handling, including caching and data synchronization between the frontend and backend.",
+                "",
+                "Additionally, I restructured an existing website based on HTML, CSS, and JavaScript to improve its maintainability. " +
+                "I also introduced version control for the website's source code using Git and GitHub."),
         };
 
         private static Dictionary<string, string> GeneralInformation { get; } = new()
