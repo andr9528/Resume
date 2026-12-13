@@ -2,6 +2,7 @@ using Resume.Frontend.Abstraction;
 using Resume.Frontend.Extensions;
 using Resume.Frontend.Presentation.Core;
 using Resume.Frontend.Presentation.Factory;
+using Resume.Frontend.Presentation.Pieces;
 
 namespace Resume.Frontend.Presentation;
 
@@ -54,6 +55,9 @@ public sealed partial class PageSelector
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment = VerticalAlignment.Stretch,
             };
+
+            ViewModel.LandingPage = new LandingPage(Logic.SelectLanguage);
+            ViewModel.ContentHost.Children.Add(ViewModel.LandingPage);
 
             ViewModel.PaneFrame = new Frame
             {

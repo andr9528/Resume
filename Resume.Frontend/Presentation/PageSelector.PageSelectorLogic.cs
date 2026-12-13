@@ -1,3 +1,4 @@
+using Resume.Abstraction.Enums;
 using Resume.Abstraction.Interfaces.Services;
 using Resume.Frontend.Abstraction;
 using Resume.Frontend.Presentation.Core;
@@ -13,6 +14,7 @@ public sealed partial class PageSelector
         private readonly IDownloadService downloadService;
         private readonly ILogger<PageSelector> logger;
         private IPageRegion? selectedRegion;
+        private Task initialization = Task.CompletedTask;
 
         public PageSelectorLogic(
             PageSelectorViewModel viewModel, IServiceProvider serviceProvider, IDownloadService downloadService,
@@ -48,37 +50,40 @@ public sealed partial class PageSelector
             }
 
             selectedRegion = region;
+            ViewModel.MenuList.SelectedItem = region;
+
+            if (ViewModel.LandingPage is not null)
+            {
+                ViewModel.ContentHost.Children.Remove(ViewModel.LandingPage);
+                ViewModel.LandingPage = null;
+            }
         }
 
-        public void MenuListItemClicked(object sender, ItemClickEventArgs e)
+        public async void MenuListItemClicked(object sender, ItemClickEventArgs e)
+        {
+            if (e.ClickedItem is IPageRegion region)
+            {
+                await SelectLanguage(region.Language);
+            }
+        }
+
+        public async Task SelectLanguage(LanguageType language)
         {
             try
             {
-                if (e.ClickedItem is not IPageRegion region)
+                await initialization;
+
+                IPageRegion? region = ViewModel.Regions.FirstOrDefault(region => region.Language == language);
+
+                if (region is not null)
                 {
-                    return;
+                    ShowRegion(region);
                 }
-
-                ShowRegion(region);
             }
-            catch (Exception exe)
+            catch (Exception e)
             {
-                logger.LogError(exe, "Exception thrown while attempting to change language.");
+                logger.LogError(e, "Exception thrown while attempting to change language.");
             }
-        }
-
-        private void NavigateToFirstRegion()
-        {
-            if (!ViewModel.Regions.Any())
-            {
-                return;
-            }
-
-            IPageRegion region = ViewModel.Regions[0];
-
-            ViewModel.MenuList.SelectedItem = region;
-
-            ShowRegion(region);
         }
 
         internal async void DownloadButtonClicked(object sender, RoutedEventArgs e)
@@ -176,18 +181,9 @@ public sealed partial class PageSelector
             return packageBase;
         }
 
-        public async void Initialize()
+        public void Initialize()
         {
-            try
-            {
-                await PreloadRegions();
-                NavigateToFirstRegion();
-            }
-            catch (Exception e)
-            {
-                logger.LogError(e, "Exception thrown during Initialization of Pages");
-                throw;
-            }
+            initialization = PreloadRegions();
         }
     }
 }
