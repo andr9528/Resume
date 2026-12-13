@@ -10,7 +10,7 @@ namespace Resume.Frontend.Presentation.Section;
 
 public partial class ProjectsSection
 {
-    private class ProjectsSectionUi : BaseUi<ProjectsSectionLogic, ProjectsSectionViewModel>
+    private class ProjectsSectionUi : BaseSectionUi<ProjectsSectionLogic, ProjectsSectionViewModel>
     {
         private readonly ILocaleService localeService;
 

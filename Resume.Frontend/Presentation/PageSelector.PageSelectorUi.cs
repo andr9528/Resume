@@ -11,23 +11,11 @@ public sealed partial class PageSelector
         PageSelectorLogic logic,
         PageSelectorViewModel viewModel,
         IEnumerable<IPageRegion> regionDefinitions)
+        : BaseUi<PageSelectorLogic, PageSelectorViewModel>(logic, viewModel)
     {
-        private PageSelectorLogic Logic { get; } = logic;
-        private PageSelectorViewModel ViewModel { get; } = viewModel;
-
         private const double PANE_COLUMN_WEIGHT = 12d;
 
-        public Grid CreateContentGrid()
-        {
-            Grid grid = GridFactory.CreateDefaultGrid();
-
-            ConfigureGrid(grid);
-            AddControlsToGrid(grid);
-
-            return grid;
-        }
-
-        private void ConfigureGrid(Grid grid)
+        protected override void ConfigureGrid(Grid grid)
         {
             CreateFrames();
 
@@ -50,7 +38,7 @@ public sealed partial class PageSelector
             });
         }
 
-        private void AddControlsToGrid(Grid grid)
+        protected override void AddControlsToGrid(Grid grid)
         {
             grid.Children.Add(ViewModel.PaneFrame.SetColumn(0));
             grid.Children.Add(ViewModel.ContentHost.SetColumn(1));

@@ -1,14 +1,14 @@
 using Resume.Abstraction.Interfaces.Services;
-using Resume.Frontend.Extensions;
 using Resume.Frontend.Presentation.Core;
-using Resume.Frontend.Presentation.Factory;
 using Resume.Frontend.Presentation.Section;
+using Resume.Frontend.Extensions;
+using Resume.Frontend.Presentation.Factory;
 
 namespace Resume.Frontend.Presentation.Pieces;
 
 public partial class StructureFrame
 {
-    private class StructureFrameUi : BaseUi<StructureFrameLogic, StructureFrameViewModel>
+    private class StructureFrameUi : BaseSectionUi<StructureFrameLogic, StructureFrameViewModel>
     {
         private readonly ILocaleService localeService;
         private const int OUTER_MARGIN_COLUMN_WIDTH = 4;

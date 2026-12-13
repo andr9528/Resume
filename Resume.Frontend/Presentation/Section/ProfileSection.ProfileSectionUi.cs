@@ -9,7 +9,7 @@ namespace Resume.Frontend.Presentation.Section;
 
 public partial class ProfileSection
 {
-    private class ProfileSectionUi : BaseUi<ProfileSectionLogic, ProfileSectionViewModel>
+    private class ProfileSectionUi : BaseSectionUi<ProfileSectionLogic, ProfileSectionViewModel>
     {
         private readonly ILocaleService localeService;
 

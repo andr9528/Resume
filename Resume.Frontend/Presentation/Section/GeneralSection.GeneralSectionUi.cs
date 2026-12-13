@@ -12,7 +12,7 @@ namespace Resume.Frontend.Presentation.Section;
 
 public partial class GeneralSection
 {
-    private class GeneralSectionUi : BaseUi<GeneralSectionLogic, GeneralSectionViewModel>
+    private class GeneralSectionUi : BaseSectionUi<GeneralSectionLogic, GeneralSectionViewModel>
     {
         private readonly ILocaleService localeService;
 

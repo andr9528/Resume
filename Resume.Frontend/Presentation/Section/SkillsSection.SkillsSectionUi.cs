@@ -11,7 +11,7 @@ namespace Resume.Frontend.Presentation.Section;
 
 public partial class SkillsSection
 {
-    private class SkillsSectionUi : BaseUi<SkillsSectionLogic, SkillsSectionViewModel>
+    private class SkillsSectionUi : BaseSectionUi<SkillsSectionLogic, SkillsSectionViewModel>
     {
         private readonly ILocaleService localeService;
 
