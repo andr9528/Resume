@@ -1,3 +1,5 @@
+using Resume.Abstraction.Enums;
+
 namespace Resume.Frontend.Abstraction;
 
 public interface IPageRegion
@@ -16,4 +18,9 @@ public interface IPageRegion
     /// Creates the region control (usually a Border wrapping the UI grid).
     /// </summary>
     Task<UIElement> CreateControl(IServiceProvider services);
+
+    /// <summary>
+    /// Language used for this specific page.
+    /// </summary>
+    LanguageType Language { get; }
 }

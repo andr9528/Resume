@@ -23,8 +23,8 @@ public class UnoStartup : ModularStartup<IApplicationBuilder>
         base.ConfigureServices(services);
 
         // Business Logic Services
-        services.AddSingleton<ILocaleService, LocaleService>();
-        services.AddSingleton<IEntityService, EntityService>();
+        services.AddScoped<ILocaleService, LocaleService>();
+        services.AddScoped<IEntityService, EntityService>();
         services.AddSingleton<IDownloadService, DownloadService>();
 
         // Language Regions

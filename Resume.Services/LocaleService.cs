@@ -48,14 +48,8 @@ public class LocaleService : ILocaleService
             return Task.CompletedTask;
         }
 
-        currentLanguage = type;
-
         CultureInfo culture = GetCultureFromLanguage(type);
-
-        CultureInfo.CurrentCulture = culture;
-        CultureInfo.CurrentUICulture = culture;
-        CultureInfo.DefaultThreadCurrentCulture = culture;
-        CultureInfo.DefaultThreadCurrentUICulture = culture;
+        currentLanguage = type;
 
         logger.LogInformation("Changed language to '{Language}' using culture '{Culture}'.", currentLanguage,
             culture.Name);
@@ -78,7 +72,6 @@ public class LocaleService : ILocaleService
             var _ => Translations.Fallback.All,
         };
     }
-
 
     private CultureInfo GetCultureFromLanguage(LanguageType type)
     {

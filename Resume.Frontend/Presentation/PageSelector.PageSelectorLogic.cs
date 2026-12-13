@@ -12,6 +12,7 @@ public sealed partial class PageSelector
         private readonly IServiceProvider serviceProvider;
         private readonly IDownloadService downloadService;
         private readonly ILogger<PageSelector> logger;
+        private IPageRegion? selectedRegion;
 
         public PageSelectorLogic(
             PageSelectorViewModel viewModel, IServiceProvider serviceProvider, IDownloadService downloadService,
@@ -36,10 +37,8 @@ public sealed partial class PageSelector
             }
         }
 
-        private async Task ShowRegion(IPageRegion region)
+        private void ShowRegion(IPageRegion region)
         {
-            await region.CreateControl(serviceProvider);
-
             foreach ((IPageRegion key, UIElement control) in ViewModel.RegionControls)
             {
                 bool isSelected = key == region;
@@ -47,9 +46,11 @@ public sealed partial class PageSelector
                 control.Opacity = isSelected ? 1 : 0;
                 control.IsHitTestVisible = isSelected;
             }
+
+            selectedRegion = region;
         }
 
-        public async void MenuListItemClicked(object sender, ItemClickEventArgs e)
+        public void MenuListItemClicked(object sender, ItemClickEventArgs e)
         {
             try
             {
@@ -58,7 +59,7 @@ public sealed partial class PageSelector
                     return;
                 }
 
-                await ShowRegion(region);
+                ShowRegion(region);
             }
             catch (Exception exe)
             {
@@ -66,7 +67,7 @@ public sealed partial class PageSelector
             }
         }
 
-        private async Task NavigateToFirstRegion()
+        private void NavigateToFirstRegion()
         {
             if (!ViewModel.Regions.Any())
             {
@@ -77,14 +78,19 @@ public sealed partial class PageSelector
 
             ViewModel.MenuList.SelectedItem = region;
 
-            await ShowRegion(region);
+            ShowRegion(region);
         }
 
         internal async void DownloadButtonClicked(object sender, RoutedEventArgs e)
         {
             try
             {
-                await downloadService.DownloadResumePdf(DownloadAction);
+                if (selectedRegion == null)
+                {
+                    return;
+                }
+
+                await downloadService.DownloadResumePdf(selectedRegion.Language, DownloadAction);
             }
             catch (Exception exe)
             {
@@ -175,7 +181,7 @@ public sealed partial class PageSelector
             try
             {
                 await PreloadRegions();
-                await NavigateToFirstRegion();
+                NavigateToFirstRegion();
             }
             catch (Exception e)
             {

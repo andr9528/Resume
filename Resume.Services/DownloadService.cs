@@ -8,28 +8,26 @@ public class DownloadService : IDownloadService
 {
     private const string DANISH_PDF = "Resume - Dansk - André Steenhoff Madsen.pdf";
     private const string ENGLISH_PDF = "Resume - English - André Steenhoff Madsen.pdf";
-    private readonly ILocaleService localeService;
     private readonly ILogger<DownloadService> logger;
 
-    public DownloadService(ILocaleService localeService, ILogger<DownloadService> logger)
+    public DownloadService(ILogger<DownloadService> logger)
     {
-        this.localeService = localeService;
         this.logger = logger;
     }
 
     /// <inheritdoc />
     /// <inheritdoc />
-    public async Task DownloadResumePdf(Func<string, string, Task> downloadAction)
+    public async Task DownloadResumePdf(LanguageType language, Func<string, string, Task> downloadAction)
     {
         try
         {
             ArgumentNullException.ThrowIfNull(downloadAction);
 
-            var fileName = localeService.GetCurrentLanguageType() switch
+            string fileName = language switch
             {
                 LanguageType.DANISH => DANISH_PDF,
                 LanguageType.ENGLISH => ENGLISH_PDF,
-                _ => throw new ArgumentException("Received an unexpected language when requesting download."),
+                var _ => throw new ArgumentException("Received an unexpected language when requesting download."),
             };
 
             logger.LogInformation("Downloading: {FileName}", fileName);
