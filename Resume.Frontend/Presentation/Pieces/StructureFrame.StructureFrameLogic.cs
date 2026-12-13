@@ -1,6 +1,6 @@
 using Resume.Frontend.Presentation.Core;
 
-namespace Resume.Frontend.Presentation;
+namespace Resume.Frontend.Presentation.Pieces;
 
 public partial class StructureFrame
 {

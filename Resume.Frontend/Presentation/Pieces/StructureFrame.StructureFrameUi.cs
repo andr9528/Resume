@@ -1,10 +1,10 @@
 using Resume.Abstraction.Interfaces.Services;
-using Resume.Frontend.Presentation.Core;
-using Resume.Frontend.Presentation.Section;
 using Resume.Frontend.Extensions;
+using Resume.Frontend.Presentation.Core;
 using Resume.Frontend.Presentation.Factory;
+using Resume.Frontend.Presentation.Section;
 
-namespace Resume.Frontend.Presentation;
+namespace Resume.Frontend.Presentation.Pieces;
 
 public partial class StructureFrame
 {

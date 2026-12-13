@@ -3,6 +3,7 @@ using Resume.Abstraction.Enums;
 using Resume.Abstraction.Interfaces.Services;
 using Resume.Frontend.Abstraction;
 using Resume.Frontend.Presentation;
+using Resume.Frontend.Presentation.Pieces;
 
 namespace Resume.Frontend.NavigationRegion;
 
