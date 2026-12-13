@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Resume.Abstraction.Interfaces.Startup;
@@ -9,20 +10,37 @@ public abstract class ModularStartup<TApplicationBuilder>
     private readonly ICollection<IServiceStartupModule> serviceModules;
     private readonly ICollection<IApplicationStartupModule<TApplicationBuilder>> applicationModules;
     private readonly Queue<Action<ILogger>> delayedLogActions = new();
+    private readonly Stopwatch startupStopwatch = Stopwatch.StartNew();
 
     protected ModularStartup()
     {
         serviceModules = new List<IServiceStartupModule>();
         applicationModules = new List<IApplicationStartupModule<TApplicationBuilder>>();
+        QueueStartupLog("Modular startup constructed.");
     }
 
     public IServiceCollection Services { get; protected set; } = null!;
     public IServiceProvider ServiceProvider { get; protected set; } = null!;
 
+    protected void QueueStartupLog(string message)
+    {
+        QueueStartupLog(logger => logger.LogDebug("{Message}", message));
+    }
+
     protected void QueueStartupLog(Action<ILogger> logAction)
     {
         ArgumentNullException.ThrowIfNull(logAction);
-        delayedLogActions.Enqueue(logAction);
+
+        DateTimeOffset queuedAt = DateTimeOffset.Now;
+        long elapsed = startupStopwatch.ElapsedMilliseconds;
+
+        delayedLogActions.Enqueue(logger =>
+        {
+            using IDisposable? scope = logger.BeginScope("Queued {QueuedAt:HH:mm:ss.fff} | Startup +{Elapsed} ms",
+                queuedAt, elapsed);
+
+            logAction(logger);
+        });
     }
 
     public void FlushStartupLogs()
@@ -31,6 +49,10 @@ public abstract class ModularStartup<TApplicationBuilder>
 
         var loggerFactory = ServiceProvider.GetRequiredService<ILoggerFactory>();
         ILogger logger = loggerFactory.CreateLogger(GetType());
+
+        logger.LogInformation(
+            "Flushing startup logs at {Timestamp:dd-MM-yyyy HH:mm:ss.fff zzz} | Startup +{Elapsed} ms.",
+            DateTimeOffset.Now, startupStopwatch.ElapsedMilliseconds);
 
         while (delayedLogActions.Count > 0)
         {
@@ -74,7 +96,7 @@ public abstract class ModularStartup<TApplicationBuilder>
         {
             serviceModules.Add(serviceModule);
             wasRegistered = true;
-            QueueStartupLog(logger => logger.LogDebug($"Registered '{serviceModule.Name}' as Service Startup module."));
+            QueueStartupLog($"Registered '{serviceModule.Name}' as Service Startup module.");
         }
 
         if (module is IApplicationStartupModule<TApplicationBuilder> applicationModule &&
@@ -82,8 +104,7 @@ public abstract class ModularStartup<TApplicationBuilder>
         {
             applicationModules.Add(applicationModule);
             wasRegistered = true;
-            QueueStartupLog(logger =>
-                logger.LogDebug($"Registered '{applicationModule.Name}' as Application Startup module."));
+            QueueStartupLog($"Registered '{applicationModule.Name}' as Application Startup module.");
         }
 
         if (!wasRegistered)
@@ -96,7 +117,7 @@ public abstract class ModularStartup<TApplicationBuilder>
 
     public void SetupServices(IServiceCollection? services = null)
     {
-        QueueStartupLog(logger => logger.LogDebug($"Setting up services..."));
+        QueueStartupLog($"Setting up services...");
 
         Services = services ?? new ServiceCollection();
 
@@ -104,26 +125,31 @@ public abstract class ModularStartup<TApplicationBuilder>
 
         foreach (IServiceStartupModule module in serviceModules)
         {
-            QueueStartupLog(logger => logger.LogDebug($"Configuring services for: {module.Name}"));
+            QueueStartupLog($"Configuring services for: {module.Name}");
             module.ConfigureServices(Services);
+            QueueStartupLog($"Configured services for: {module.Name}");
         }
 
+        QueueStartupLog("Building service provider.");
         ServiceProvider = Services.BuildServiceProvider();
+        QueueStartupLog("Service provider constructed.");
     }
 
     public TApplicationBuilder SetupApplication(TApplicationBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        QueueStartupLog(logger => logger.LogDebug($"Setting up application..."));
+        QueueStartupLog($"Setting up application...");
 
         ConfigureApplication(app);
 
         foreach (var module in applicationModules)
         {
-            QueueStartupLog(logger => logger.LogDebug($"Configuring Application for: {module.Name}"));
+            QueueStartupLog($"Configuring Application for: {module.Name}");
             module.ConfigureApplication(app);
+            QueueStartupLog($"Configured application for: {module.Name}");
         }
 
+        QueueStartupLog("Application configuration completed.");
         return app;
     }
 }

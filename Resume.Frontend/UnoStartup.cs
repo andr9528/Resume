@@ -12,14 +12,17 @@ public class UnoStartup : ModularStartup<IApplicationBuilder>
 {
     public UnoStartup()
     {
+        QueueStartupLog("Uno startup constructor entered.");
         AddModule(new LoggingStartupModule(new[]
         {
             LogTarget.BROWSER_CONSOLE,
         }));
+        QueueStartupLog("Uno startup constructor completed.");
     }
 
     protected override void ConfigureServices(IServiceCollection services)
     {
+        QueueStartupLog("Configuring Uno services.");
         base.ConfigureServices(services);
 
         // Business Logic Services
@@ -30,11 +33,13 @@ public class UnoStartup : ModularStartup<IApplicationBuilder>
         // Language Regions
         services.AddSingleton<IPageRegion, DanishPageRegionDefinition>();
         services.AddSingleton<IPageRegion, EnglishPageRegionDefinition>();
+        QueueStartupLog("Uno services configured.");
     }
 
     /// <inheritdoc />
     protected override void ConfigureApplication(IApplicationBuilder app)
     {
+        QueueStartupLog("Configuring Uno application.");
         base.ConfigureApplication(app);
 
 #if DEBUG
@@ -42,6 +47,7 @@ public class UnoStartup : ModularStartup<IApplicationBuilder>
 #endif
 
         app.Configure(host => host.UseConfiguration(configure: ConfigureConfigurationSource));
+        QueueStartupLog("Uno application configuration registered.");
     }
 
     private IHostBuilder ConfigureConfigurationSource(IConfigBuilder configBuilder)

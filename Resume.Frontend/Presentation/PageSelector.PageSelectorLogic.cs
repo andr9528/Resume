@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Threading;
 using Resume.Abstraction.Enums;
 using Resume.Abstraction.Interfaces.Services;
 using Resume.Frontend.Abstraction;
@@ -13,8 +15,13 @@ public sealed partial class PageSelector
         private readonly IServiceProvider serviceProvider;
         private readonly IDownloadService downloadService;
         private readonly ILogger<PageSelector> logger;
+        private readonly Stopwatch startupStopwatch = Stopwatch.StartNew();
         private IPageRegion? selectedRegion;
-        private Task initialization = Task.CompletedTask;
+        private readonly SemaphoreSlim regionLoadGate = new(1, 1);
+        private int selectionVersion;
+        private const int PRELOAD_DELAY_MS = 100;
+        private const int SPLASH_SCREEN_POLL_INTERVAL_MS = 50;
+        private const int SPLASH_SCREEN_TIMEOUT_MS = 10000;
 
         public PageSelectorLogic(
             PageSelectorViewModel viewModel, IServiceProvider serviceProvider, IDownloadService downloadService,
@@ -23,20 +30,75 @@ public sealed partial class PageSelector
             this.serviceProvider = serviceProvider;
             this.downloadService = downloadService;
             this.logger = logger;
+            LogStartup("Page selector logic constructed.");
         }
 
         private async Task PreloadRegions()
         {
+            var stopwatch = Stopwatch.StartNew();
+
+            LogStartup("Preloading started.");
+
             foreach (IPageRegion region in ViewModel.Regions)
             {
-                UIElement control = await region.CreateControl(serviceProvider);
+                await WaitForPreload(PRELOAD_DELAY_MS);
 
-                control.Opacity = 0;
-                control.IsHitTestVisible = false;
+                try
+                {
+                    LogStartup($"Preload requested for {region.DisplayName}.");
 
-                ViewModel.RegionControls.Add(region, control);
-                ViewModel.ContentHost.Children.Add(control);
+                    await EnsureRegionLoaded(region);
+                }
+                catch (Exception e)
+                {
+                    logger.LogError(e, "Exception thrown while preloading region '{Region}'.", region.DisplayName);
+                }
             }
+
+            LogStartup($"Preloading pass completed in {stopwatch.ElapsedMilliseconds} ms.");
+        }
+
+        private async Task WaitForPreload(int delay)
+        {
+            var stopwatch = Stopwatch.StartNew();
+
+            await Task.Delay(delay);
+
+            logger.LogDebug("Preload delay completed in {Elapsed} ms (requested {Requested} ms).",
+                stopwatch.ElapsedMilliseconds, delay);
+        }
+
+        private async Task EnsureRegionLoaded(IPageRegion region)
+        {
+            await regionLoadGate.WaitAsync();
+
+            try
+            {
+                if (!ViewModel.RegionControls.ContainsKey(region))
+                {
+                    await LoadRegion(region);
+                }
+            }
+            finally
+            {
+                regionLoadGate.Release();
+            }
+        }
+
+        private async Task LoadRegion(IPageRegion region)
+        {
+            var stopwatch = Stopwatch.StartNew();
+            LogStartup($"Constructing region {region.DisplayName}.");
+            UIElement control = await region.CreateControl(serviceProvider);
+
+            control.Opacity = 0;
+            control.IsHitTestVisible = false;
+
+            ViewModel.ContentHost.Children.Add(control);
+            ViewModel.RegionControls.Add(region, control);
+
+            logger.LogInformation("Loaded region '{Region}' in {Elapsed} ms.", region.DisplayName,
+                stopwatch.ElapsedMilliseconds);
         }
 
         private void ShowRegion(IPageRegion region)
@@ -69,15 +131,25 @@ public sealed partial class PageSelector
 
         public async Task SelectLanguage(LanguageType language)
         {
+            int version = ++selectionVersion;
+            var stopwatch = Stopwatch.StartNew();
+
             try
             {
-                await initialization;
-
                 IPageRegion? region = ViewModel.Regions.FirstOrDefault(region => region.Language == language);
 
-                if (region is not null)
+                if (region is null)
+                {
+                    return;
+                }
+
+                await EnsureRegionLoaded(region);
+
+                if (version == selectionVersion)
                 {
                     ShowRegion(region);
+                    logger.LogInformation("Selected region '{Region}' in {Elapsed} ms.", region.DisplayName,
+                        stopwatch.ElapsedMilliseconds);
                 }
             }
             catch (Exception e)
@@ -181,9 +253,67 @@ public sealed partial class PageSelector
             return packageBase;
         }
 
+        private void LogStartup(string message)
+        {
+            logger.LogDebug("[Page selector +{Elapsed} ms] {Message}", startupStopwatch.ElapsedMilliseconds, message);
+        }
+
         public void Initialize()
         {
-            initialization = PreloadRegions();
+            LogStartup("Page selector initialized; waiting for ContentHost.Loaded.");
+            ViewModel.ContentHost.Loaded += ContentHostLoaded;
+        }
+
+        private async void ContentHostLoaded(object sender, RoutedEventArgs e)
+        {
+            ViewModel.ContentHost.Loaded -= ContentHostLoaded;
+
+            LogStartup("ContentHost loaded.");
+
+            try
+            {
+                if (await WaitForSplashScreen())
+                {
+                    await PreloadRegions();
+                }
+            }
+            catch (Exception exe)
+            {
+                logger.LogError(exe, "Exception thrown during deferred preloading.");
+            }
+        }
+
+        private bool IsSplashScreenVisible()
+        {
+#if __WASM__
+    return WebAssemblyRuntime.InvokeJS("""
+                                       document.querySelector("#uno-body .uno-loader") !== null
+                                       """) == "true";
+#else
+            return false;
+#endif
+        }
+
+        private async Task<bool> WaitForSplashScreen()
+        {
+            var stopwatch = Stopwatch.StartNew();
+
+            LogStartup("Waiting for splash screen dismissal.");
+
+            while (IsSplashScreenVisible())
+            {
+                if (stopwatch.ElapsedMilliseconds >= SPLASH_SCREEN_TIMEOUT_MS)
+                {
+                    logger.LogWarning("Timed out waiting for splash screen dismissal.");
+                    return false;
+                }
+
+                await Task.Delay(SPLASH_SCREEN_POLL_INTERVAL_MS);
+            }
+
+            LogStartup($"Splash screen dismissed after {stopwatch.ElapsedMilliseconds} ms.");
+
+            return true;
         }
     }
 }
